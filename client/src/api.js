@@ -1,12 +1,24 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+const BASE = import.meta.env.VITE_API_URL || 'https://web-3-capstone-1.onrender.com/api';
+
 const KEY = 'tubelite_auth';
 
 export const store = {
-  get: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
-  set: (v) => (v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY)),
+  get: () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  },
+
+  set: (v) =>
+    v
+      ? localStorage.setItem(KEY, JSON.stringify(v))
+      : localStorage.removeItem(KEY),
 };
 
-let refreshing = null; // one shared refresh, because refresh tokens rotate
+let refreshing = null;
 
 function refreshTokens(auth) {
   if (!refreshing) {
@@ -17,12 +29,17 @@ function refreshTokens(auth) {
     })
       .then(async (r) => {
         if (!r.ok) throw new Error('refresh failed');
+
         const t = await r.json();
         store.set({ ...store.get(), ...t });
+
         return t.accessToken;
       })
-      .finally(() => { refreshing = null; });
+      .finally(() => {
+        refreshing = null;
+      });
   }
+
   return refreshing;
 }
 
@@ -30,7 +47,10 @@ export async function api(path, { method = 'GET', body } = {}) {
   const send = (token) =>
     fetch(`${BASE}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
 
@@ -43,11 +63,18 @@ export async function api(path, { method = 'GET', body } = {}) {
     } catch {
       store.set(null);
       window.dispatchEvent(new Event('tubelite-logout'));
+      throw new Error('Session expired. Please log in again.');
     }
   }
+
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || 'Something went wrong');
+
+  if (!res.ok) {
+    throw new Error(data.message || 'Something went wrong');
+  }
+
   return data;
 }
 
-export const thumb = (youtubeId) => `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`;
+export const thumb = (youtubeId) =>
+  `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`;
