@@ -61,7 +61,7 @@ export default function Home() {
       </div>
 
       {tag && <h2>Tagged "{tag}"</h2>}
-      {error && <p className="error">{error}. Check that the server is running on port 5000.</p>}
+            {error && <p className="error">{error}. The server may be waking up, so wait a minute and refresh.</p>}
       {ytError && <p className="error">{ytError}</p>}
 
       {resume.length > 0 && !query && !tag && (
